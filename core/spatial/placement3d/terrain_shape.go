@@ -53,7 +53,7 @@ func objectTerrainShapesCanIntersect[S any](objectShape *objectShapeState[S], te
 }
 
 // TODO: Consider using a different storage mechanism. For example an
-// Octree or BVH structure.
+// BVH structure.
 //
 // TODO: Consider abstracting the triangles through a resolver that can
 // find candidate triangles for bounding spheres, allowing for heightmap

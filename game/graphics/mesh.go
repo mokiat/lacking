@@ -112,7 +112,7 @@ func createStaticMesh(scene *Scene, info StaticMeshInfo) {
 	meshIndex := uint32(len(scene.staticMeshes))
 	scene.staticMeshes = append(scene.staticMeshes, StaticMesh{})
 	boundingBox := shape3d.AABBFromSphere(shape3d.NewSphere(position, radius))
-	scene.staticMeshOctree.Insert(boundingBox, meshIndex)
+	scene.staticMeshTree.Insert(boundingBox, meshIndex)
 
 	staticMesh := &scene.staticMeshes[meshIndex]
 	staticMesh.scene = scene

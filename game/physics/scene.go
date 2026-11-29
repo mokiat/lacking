@@ -80,9 +80,6 @@ type Scene struct {
 func NewScene() *Scene {
 	return &Scene{
 		collisionScene: placement3d.NewScene[bodyData, terrainData, shapeData](placement3d.SceneSettings{
-			Size:                opt.V(16384.0),
-			MaxDepth:            opt.V[uint32](12),
-			InitialNodeCapacity: opt.V[uint32](1024),
 			InitialItemCapacity: opt.V[uint32](1024),
 		}),
 

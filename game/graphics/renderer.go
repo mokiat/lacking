@@ -171,7 +171,7 @@ func (r *sceneRenderer) Render(framebuffer render.Framebuffer, viewport Viewport
 	scene.dynamicMeshSet.QueryFrustum(frustum, r.visibleMeshes.VisitorFunc())
 
 	r.visibleStaticMeshes.Reset()
-	scene.staticMeshOctree.QueryFrustum(frustum, r.visibleStaticMeshes.VisitorFunc())
+	scene.staticMeshTree.QueryFrustum(frustum, r.visibleStaticMeshes.VisitorFunc())
 
 	stageCtx := StageContext{
 		Scene:                    scene,
