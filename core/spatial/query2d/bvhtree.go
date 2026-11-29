@@ -24,14 +24,6 @@ type BVHTreeSettings struct {
 	// of the item, so that it remains meaningful for very large items.
 	AABBMargin opt.T[float64]
 
-	// InitialNodeCapacity is a hint as to the number of nodes that will be
-	// needed to place all items. A tree that holds N items uses exactly 2*N-1
-	// nodes, so this should normally be twice InitialItemCapacity. This allows
-	// the tree to preallocate memory and avoid dynamic allocations.
-	//
-	// By default the initial capacity is 2048.
-	InitialNodeCapacity opt.T[uint32]
-
 	// InitialItemCapacity is a hint as to the likely upper bound of items that
 	// will be inserted into the tree. This allows the tree to preallocate
 	// memory and avoid dynamic allocations during insertion.
@@ -74,8 +66,9 @@ func NewBVHTree[T any](settings BVHTreeSettings) *BVHTree[T] {
 	if aabbMargin < 0.0 {
 		panic("aabb margin cannot be negative")
 	}
-	initialNodeCapacity := settings.InitialNodeCapacity.ValueOrDefault(2048)
 	initialItemCapacity := settings.InitialItemCapacity.ValueOrDefault(1024)
+	// A tree that holds N items uses exactly 2*N-1 nodes.
+	initialNodeCapacity := 2 * initialItemCapacity
 
 	return &BVHTree[T]{
 		nodes:           make([]bvhNode, 0, initialNodeCapacity),

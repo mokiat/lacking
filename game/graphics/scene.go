@@ -27,7 +27,6 @@ func newScene(engine *Engine, renderer *sceneRenderer) *Scene {
 		staticMeshTree: query3d.NewBVHTree[uint32](query3d.BVHTreeSettings{
 			// Static meshes never move, so there is no need for a margin.
 			AABBMargin:          opt.V(0.0),
-			InitialNodeCapacity: opt.V(uint32(staticMeshInitialCapacity * 2)),
 			InitialItemCapacity: opt.V(uint32(staticMeshInitialCapacity)),
 		}),
 

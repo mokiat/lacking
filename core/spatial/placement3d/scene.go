@@ -24,12 +24,6 @@ type SceneSettings struct {
 	// If not specified, a default margin of 0.1 is used.
 	AABBMargin opt.T[float64]
 
-	// InitialNodeCapacity is a hint as to the number of nodes that will be
-	// needed to index all shapes, which is roughly twice the number of shapes.
-	// This allows the scene to preallocate memory and avoid dynamic
-	// allocations.
-	InitialNodeCapacity opt.T[uint32]
-
 	// InitialItemCapacity is a hint as to the likely upper bound of shapes
 	// that will be placed in the scene. This allows the scene to preallocate
 	// memory and avoid dynamic allocations during insertion.
