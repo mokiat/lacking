@@ -20,7 +20,7 @@ concepts apply:
 | **Shapes** | `shape2d` | `shape3d` | Primitive geometric shapes and contact types. |
 | **Convex solver** | `gjk2d` | `gjk3d` | GJK/EPA overlap and contact resolution for convex shapes. |
 | **Intersections** | `isec2d` | `isec3d` | Direct intersection tests and contacts between specific primitives. |
-| **Broad phase** | `query2d` | `query3d` | Spatial index (a bounding volume hierarchy; in 3D also an octree) for fast candidate lookup. |
+| **Broad phase** | `query2d` | `query3d` | Spatial index (a bounding volume hierarchy) for fast candidate lookup. |
 | **Scenes** | `placement2d` | `placement3d` | Full scenes of placed objects and meshes, combining all of the above. |
 
 The layers stack: shapes are the vocabulary; `gjk*` and `isec*` are two
@@ -171,7 +171,6 @@ their axis-aligned bounding box and answer region queries quickly.
 | Structure | Package | Best suited for |
 |-----------|---------|-----------------|
 | `BVHTree` | both | The default choice. A dynamic bounding volume hierarchy with no fixed bounds, so it works equally well for large, sparse or endless worlds. Changes are applied right away, so updates and queries can be freely mixed, and an item that moves only a little is very cheap to update. |
-| `Octree` | `query3d` | A loose octree of a fixed size. Items outside its bounds are still found, but they slow queries down. Changes are gathered and applied on the next query, which favors making many changes first and querying afterwards. |
 | `Bag` | both | A flat list with no subdivision, for a small number of items. |
 
 The structures of a package share the same methods, so one can be swapped for

@@ -194,7 +194,7 @@ func (s *ShadowStage) renderDirectionalLightShadowMaps(ctx StageContext, light *
 		frustum := shape3d.FrustumFromProjection(stod.Mat4(cascade.ProjectionMatrix))
 
 		s.litStaticMeshes.Reset()
-		ctx.Scene.staticMeshOctree.QueryFrustum(frustum, s.litStaticMeshes.VisitorFunc())
+		ctx.Scene.staticMeshTree.QueryFrustum(frustum, s.litStaticMeshes.VisitorFunc())
 
 		s.litMeshes.Reset()
 		ctx.Scene.dynamicMeshSet.QueryFrustum(frustum, s.litMeshes.VisitorFunc())

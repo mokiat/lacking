@@ -43,12 +43,10 @@ type BVHTreeSettings struct {
 // BVHTree is a spatial structure that uses a dynamic bounding volume hierarchy
 // to enable the fast searching of items.
 //
-// It is a drop-in replacement for an [Octree] and returns the exact same items
-// for a given query. Unlike an [Octree], it has neither fixed bounds nor a
-// maximum depth, and it reorganizes itself as items are added so that the
-// bounding boxes of sibling nodes overlap as little as possible. This makes it
-// a better fit for scenes that are large, sparse or unbounded, and for scenes
-// in which items move frequently, at the cost of a more expensive insertion.
+// It has neither fixed bounds nor a maximum depth, and it reorganizes itself
+// as items are added so that the bounding boxes of sibling nodes overlap as
+// little as possible. This makes it a good fit for scenes that are large,
+// sparse or unbounded, and for scenes in which items move frequently.
 //
 // The design follows the dynamic tree that Erin Catto wrote for Box2D and
 // described in his talk "Dynamic Bounding Volume Hierarchies" (GDC 2019):
@@ -95,8 +93,7 @@ func NewBVHTree[T any](settings BVHTreeSettings) *BVHTree[T] {
 
 // Stats returns statistics on the current state of this tree.
 //
-// Unlike an [Octree], which always has a root node, an empty [BVHTree] has no
-// nodes at all. Furthermore, the length of ItemCountPerDepth reflects the
+// An empty [BVHTree] has no nodes at all. Furthermore, the length of ItemCountPerDepth reflects the
 // current height of the tree and hence changes as items are added and removed.
 func (t *BVHTree[T]) Stats() TreeStats {
 	var itemCountPerDepth []uint32

@@ -2,8 +2,8 @@
 //
 // The package provides two interchangeable structures that index items by
 // their axis-aligned bounding box ([shape3d.AABB]): a [BVHTree], which is a
-// dynamic bounding volume hierarchy without fixed bounds, and an [Octree],
-// which is a loose octree of a fixed size. Both allow items to be searched by
+// dynamic bounding volume hierarchy without fixed bounds, and a [Bag], which
+// is a flat list for a small number of items. Both allow items to be searched by
 // box, by segment and by frustum (for example [BVHTree.QueryAABB],
 // [BVHTree.QuerySegment] and [BVHTree.QueryFrustum]).
 //

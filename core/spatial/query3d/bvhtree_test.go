@@ -14,10 +14,17 @@ import (
 	"github.com/mokiat/lacking/core/spatial/shape3d"
 )
 
-// tree captures the API contract that an [query3d.Octree] and a
-// [query3d.BVHTree] share. The assertions below fail to compile if the two
-// ever drift apart, which is what makes one a drop-in replacement for the
-// other.
+// aabbFromSphere builds an AABB enclosing a sphere with the given center
+// coordinates and radius.
+func aabbFromSphere(x, y, z, radius float64) shape3d.AABB {
+	return shape3d.AABBFromSphere(shape3d.Sphere{
+		Center: dprec.NewVec3(x, y, z),
+		Radius: radius,
+	})
+}
+
+// tree captures the API contract of a [query3d.BVHTree]. The assertion below
+// fails to compile if that contract ever changes.
 type tree interface {
 	Stats() query3d.TreeStats
 	VisitStats() query3d.TreeVisitStats
@@ -29,10 +36,7 @@ type tree interface {
 	QueryFrustum(frustum shape3d.Frustum, yield query3d.VisitorFunc[string])
 }
 
-var (
-	_ tree = (*query3d.Octree[string])(nil)
-	_ tree = (*query3d.BVHTree[string])(nil)
-)
+var _ tree = (*query3d.BVHTree[string])(nil)
 
 var _ = Describe("BVHTree", func() {
 	var (
@@ -45,7 +49,7 @@ var _ = Describe("BVHTree", func() {
 
 	It("has the correct initial state", func() {
 		state := tree.Stats()
-		Expect(state.NodeCount).To(Equal(uint32(0))) // unlike an octree, there is no root
+		Expect(state.NodeCount).To(Equal(uint32(0))) // an empty tree has no root
 		Expect(state.ItemCount).To(Equal(uint32(0)))
 		Expect(state.ItemCountPerDepth).To(BeEmpty())
 	})
@@ -429,16 +433,16 @@ var _ = Describe("BVHTree", func() {
 	})
 })
 
-var _ = Describe("BVHTree and Octree equivalence", func() {
+var _ = Describe("BVHTree and Bag equivalence", func() {
 	const (
 		itemCount  = 500
 		queryCount = 200
 		sceneSize  = 1024.0
 	)
 
-	// Both trees reduce an item to the exact same box and run the exact same
-	// test on it before yielding it, so they must return identical results for
-	// any query, despite having completely different internal structures.
+	// Both structures reduce an item to the exact same box and run the exact
+	// same test on it before yielding it, so the tree must return the same
+	// results as a bag, which tests every single item.
 	It("return identical results for the same queries", func() {
 		random := rand.New(rand.NewPCG(0xBEEF, 0xCAFE))
 
@@ -458,19 +462,16 @@ var _ = Describe("BVHTree and Octree equivalence", func() {
 			)
 		}
 
-		octree := query3d.NewOctree[int](query3d.OctreeSettings{
-			Size:     opt.V(4.0 * sceneSize),
-			MaxDepth: opt.V[uint32](8),
-		})
+		bag := query3d.NewBag[int](query3d.BagSettings{})
 		bvhTree := query3d.NewBVHTree[int](query3d.BVHTreeSettings{
 			AABBMargin: opt.V(1.0),
 		})
 
-		octreeIDs := make([]query3d.TreeItemID, 0, itemCount)
+		bagIDs := make([]query3d.BagItemID, 0, itemCount)
 		bvhTreeIDs := make([]query3d.TreeItemID, 0, itemCount)
 		for i := range itemCount {
 			area := randomArea()
-			octreeIDs = append(octreeIDs, octree.Insert(area, i))
+			bagIDs = append(bagIDs, bag.Insert(area, i))
 			bvhTreeIDs = append(bvhTreeIDs, bvhTree.Insert(area, i))
 		}
 
@@ -493,7 +494,7 @@ var _ = Describe("BVHTree and Octree equivalence", func() {
 					random.Float64()*128.0+1.0,
 				)
 				expected := collect(func(yield query3d.VisitorFunc[int]) {
-					octree.QueryAABB(aabb, yield)
+					bag.QueryAABB(aabb, yield)
 				})
 				actual := collect(func(yield query3d.VisitorFunc[int]) {
 					bvhTree.QueryAABB(aabb, yield)
@@ -504,7 +505,7 @@ var _ = Describe("BVHTree and Octree equivalence", func() {
 			for range queryCount {
 				segment := shape3d.NewSegment(randomPoint(), randomPoint())
 				expected := collect(func(yield query3d.VisitorFunc[int]) {
-					octree.QuerySegment(segment, yield)
+					bag.QuerySegment(segment, yield)
 				})
 				actual := collect(func(yield query3d.VisitorFunc[int]) {
 					bvhTree.QuerySegment(segment, yield)
@@ -526,7 +527,7 @@ var _ = Describe("BVHTree and Octree equivalence", func() {
 					)),
 				))
 				expected := collect(func(yield query3d.VisitorFunc[int]) {
-					octree.QueryFrustum(frustum, yield)
+					bag.QueryFrustum(frustum, yield)
 				})
 				actual := collect(func(yield query3d.VisitorFunc[int]) {
 					bvhTree.QueryFrustum(frustum, yield)
@@ -537,15 +538,15 @@ var _ = Describe("BVHTree and Octree equivalence", func() {
 
 		compare("after insert")
 
-		// Churn both trees identically and compare again.
+		// Churn both structures identically and compare again.
 		for i := range itemCount {
 			switch {
 			case i%3 == 0:
-				octree.Remove(octreeIDs[i])
+				bag.Remove(bagIDs[i])
 				bvhTree.Remove(bvhTreeIDs[i])
 			case i%3 == 1:
 				area := randomArea()
-				octree.Update(octreeIDs[i], area)
+				bag.Update(bagIDs[i], area)
 				bvhTree.Update(bvhTreeIDs[i], area)
 			}
 		}

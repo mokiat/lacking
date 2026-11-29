@@ -12,7 +12,9 @@ import (
 )
 
 const (
-	maxSceneSize = 32_000.0
+	// staticMeshInitialCapacity is the number of static meshes that a scene
+	// can hold before it has to grow its spatial index.
+	staticMeshInitialCapacity = 4096
 )
 
 func newScene(engine *Engine, renderer *sceneRenderer) *Scene {
@@ -22,11 +24,11 @@ func newScene(engine *Engine, renderer *sceneRenderer) *Scene {
 
 		skies: ds.PreallocatedList[*Sky](1),
 
-		staticMeshOctree: query3d.NewOctree[uint32](query3d.OctreeSettings{
-			Size:                opt.V(maxSceneSize),
-			MaxDepth:            opt.V(uint32(10)),
-			InitialNodeCapacity: opt.V(uint32(128 * 1024)),
-			InitialItemCapacity: opt.V(uint32(1024 * 1024)),
+		staticMeshTree: query3d.NewBVHTree[uint32](query3d.BVHTreeSettings{
+			// Static meshes never move, so there is no need for a margin.
+			AABBMargin:          opt.V(0.0),
+			InitialNodeCapacity: opt.V(uint32(staticMeshInitialCapacity * 2)),
+			InitialItemCapacity: opt.V(uint32(staticMeshInitialCapacity)),
 		}),
 
 		dynamicMeshPool: ds.EmptyPool[Mesh](),
@@ -66,8 +68,8 @@ type Scene struct {
 
 	skies *ds.List[*Sky]
 
-	staticMeshes     []StaticMesh
-	staticMeshOctree *query3d.Octree[uint32]
+	staticMeshes   []StaticMesh
+	staticMeshTree *query3d.BVHTree[uint32]
 
 	dynamicMeshPool *ds.Pool[Mesh]
 	dynamicMeshSet  *query3d.Bag[*Mesh]
