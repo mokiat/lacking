@@ -23,7 +23,8 @@ type Position struct {
 	Column uint32
 }
 
-// String returns a string representation of the position.
+// String returns a string representation of the position in the form
+// "line:column".
 func (p Position) String() string {
 	return fmt.Sprintf("%d:%d", p.Line, p.Column)
 }

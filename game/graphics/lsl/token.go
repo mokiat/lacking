@@ -6,16 +6,22 @@ import (
 )
 
 const (
-	// TokenTypeEOF represents the end of the input.
+	// TokenTypeEOF represents the end of the input. Its [Token.Value] is
+	// empty.
 	TokenTypeEOF TokenType = iota
 
-	// TokenTypeError represents an error during tokenization.
+	// TokenTypeError represents an error during tokenization. Its
+	// [Token.Value] holds a description of the error, not source code, and
+	// its [Token.Pos] points to the offending input.
 	TokenTypeError
 
-	// TokenTypeNewLine represents a new line.
+	// TokenTypeNewLine represents a line break. Its [Token.Value] is either
+	// "\n" or "\r\n".
 	TokenTypeNewLine
 
-	// TokenTypeComment represents a comment.
+	// TokenTypeComment represents a comment. Its [Token.Value] holds the
+	// comment text without the leading "//" and without surrounding
+	// whitespace.
 	TokenTypeComment
 
 	// TokenTypeIdentifier represents an identifier (e.g. variable name,
@@ -32,7 +38,8 @@ const (
 // TokenType represents the type of a token.
 type TokenType uint8
 
-// String returns a string representation of the token type.
+// String returns a string representation of the token type. It returns
+// "Unknown" for values that are not a known token type.
 func (t TokenType) String() string {
 	switch t {
 	case TokenTypeEOF:
@@ -55,13 +62,16 @@ func (t TokenType) String() string {
 }
 
 // Token represents a single item of interest in the LSL source code. A
-// Tokenizer will convert a string of LSL source code into a sequence of tokens.
+// [Tokenizer] will convert a string of LSL source code into a sequence of
+// tokens.
 type Token struct {
 
 	// Type is the type of token.
 	Type TokenType
 
-	// Value is the value of the token.
+	// Value is the value of the token. For most token types this is the
+	// source text of the token. See the individual [TokenType] constants for
+	// the types where it differs.
 	Value string
 
 	// Pos is the position of the token in the source code.
@@ -83,8 +93,8 @@ func (t Token) IsError() bool {
 	return t.Type == TokenTypeError
 }
 
-// IsTerminal returns true if the token is a final token and no subsequent
-// tokens will be returned.
+// IsTerminal returns true if the token is a final token, meaning that any
+// subsequent call to [Tokenizer.Next] returns the same token.
 func (t Token) IsTerminal() bool {
 	return t.IsEOF() || t.IsError()
 }

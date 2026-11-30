@@ -8,12 +8,17 @@ import (
 	"unicode/utf8"
 )
 
-// Tokenizer is a mechanism to split an LSL source code into key pieces of
+// Tokenizer is a mechanism to split LSL source code into key pieces of
 // information, called tokens. Each token represents a single element of the
 // source code, such as an identifier, a number, an operator, etc.
 //
-// One would normally use the Parser to process LSL source code, since the
-// Tokenizer provides low-level information about the source code.
+// Spaces and tabs only separate tokens and are not returned. Line breaks and
+// comments, on the other hand, are returned as tokens of type
+// [TokenTypeNewLine] and [TokenTypeComment] respectively.
+//
+// A Tokenizer must be created with [NewTokenizer]; the zero value is not
+// usable. One would normally use the [Parser] to process LSL source code,
+// since the Tokenizer provides low-level information about the source code.
 type Tokenizer struct {
 	source string
 	offset int
@@ -21,9 +26,10 @@ type Tokenizer struct {
 	column uint32
 }
 
-// Tokenize is a helper function that creates a new iterator that yields tokens
-// from the given source code. Internally it creates a new Tokenizer and uses
-// it to generate tokens.
+// Tokenize returns an iterator over the tokens of the given source code, as
+// produced by a [Tokenizer]. The iterator does not yield the
+// [TokenTypeEOF] token. If an error is encountered, the [TokenTypeError]
+// token is yielded and the iteration stops.
 func Tokenize(source string) iter.Seq[Token] {
 	return func(yield func(Token) bool) {
 		tokenizer := NewTokenizer(source)
@@ -42,15 +48,15 @@ func Tokenize(source string) iter.Seq[Token] {
 	}
 }
 
-// NewTokenizer creates a new Tokenizer for the given source code. The source
+// NewTokenizer creates a new [Tokenizer] for the given source code. The source
 // code is expected to be a valid UTF-8 string. If it contains an invalid UTF-8
-// byte sequence, the Tokenizer returns the tokens that precede it and then an
-// error token positioned at the invalid byte.
+// byte sequence, the [Tokenizer] returns the tokens that precede it and then a
+// [TokenTypeError] token positioned at the invalid byte.
 //
 // A UTF-8 byte order mark (U+FEFF) at the very start of the source is skipped.
 // Since columns are measured in bytes, the skipped mark still counts towards
 // the columns of the first line. A byte order mark anywhere else results in
-// an error token.
+// a [TokenTypeError] token.
 func NewTokenizer(source string) *Tokenizer {
 	tokenizer := &Tokenizer{
 		source: source,
@@ -68,7 +74,8 @@ func NewTokenizer(source string) *Tokenizer {
 const byteOrderMark = "\xef\xbb\xbf"
 
 // Next returns the next token in the source code. If there are no more tokens
-// to return, it returns a token with the type [TokenTypeEOF].
+// to return, it returns a token with the type [TokenTypeEOF], and any
+// subsequent call returns the same token.
 //
 // If a token with the type [TokenTypeError] is returned, the Tokenizer does
 // not advance past the offending input and any subsequent call will return
