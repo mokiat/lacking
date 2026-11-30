@@ -8,11 +8,6 @@ import (
 	"unicode/utf8"
 )
 
-// nonUTFOffset is a special offset value that indicates that the source code
-// is not valid UTF-8. This is used to avoid checking for UTF-8 validity in
-// every iteration of the tokenizer.
-const nonUTFOffset = -1
-
 // Tokenizer is a mechanism to split an LSL source code into key pieces of
 // information, called tokens. Each token represents a single element of the
 // source code, such as an identifier, a number, an operator, etc.
@@ -48,20 +43,29 @@ func Tokenize(source string) iter.Seq[Token] {
 }
 
 // NewTokenizer creates a new Tokenizer for the given source code. The source
-// code is expected to be a valid UTF-8 string. If the source code is not a
-// valid UTF-8 string, the tokenizer will return an error token.
+// code is expected to be a valid UTF-8 string. If it contains an invalid UTF-8
+// byte sequence, the Tokenizer returns the tokens that precede it and then an
+// error token positioned at the invalid byte.
+//
+// A UTF-8 byte order mark (U+FEFF) at the very start of the source is skipped.
+// Since columns are measured in bytes, the skipped mark still counts towards
+// the columns of the first line. A byte order mark anywhere else results in
+// an error token.
 func NewTokenizer(source string) *Tokenizer {
-	offset := 0
-	if !utf8.ValidString(source) {
-		offset = nonUTFOffset
-	}
-	return &Tokenizer{
+	tokenizer := &Tokenizer{
 		source: source,
-		offset: offset,
+		offset: 0,
 		line:   1,
 		column: 1,
 	}
+	if strings.HasPrefix(source, byteOrderMark) {
+		tokenizer.moveTo(len(byteOrderMark))
+	}
+	return tokenizer
 }
+
+// byteOrderMark is the UTF-8 encoding of U+FEFF.
+const byteOrderMark = "\xef\xbb\xbf"
 
 // Next returns the next token in the source code. If there are no more tokens
 // to return, it returns a token with the type [TokenTypeEOF].
@@ -70,14 +74,14 @@ func NewTokenizer(source string) *Tokenizer {
 // not advance past the offending input and any subsequent call will return
 // the same error.
 func (t *Tokenizer) Next() Token {
-	if t.offset == nonUTFOffset {
-		return Token{
-			Type:  TokenTypeError,
-			Value: "source code is not a valid UTF-8 string",
-			Pos:   At(1, 1),
-		}
-	}
 	for t.offset < len(t.source) {
+		if message := t.encodingErrorAt(t.offset); message != "" {
+			return Token{
+				Type:  TokenTypeError,
+				Value: message,
+				Pos:   t.currentPosition(),
+			}
+		}
 		switch {
 		case t.nextIsWhitespace():
 			t.scanWhitespace()
@@ -180,6 +184,13 @@ func (t *Tokenizer) scanComment() Token {
 	t.moveTo(newOffset)
 	start := t.offset
 	for t.offset < len(t.source) {
+		if message := t.encodingErrorAt(t.offset); message != "" {
+			return Token{
+				Type:  TokenTypeError,
+				Value: message,
+				Pos:   t.currentPosition(),
+			}
+		}
 		ch, newOffset := t.peekRune(t.offset)
 		if isNewLineChar(ch) {
 			break
@@ -553,6 +564,21 @@ func (t *Tokenizer) skipDigits(offset int) int {
 			return offset
 		}
 		offset = next
+	}
+}
+
+// encodingErrorAt returns a message describing why the character at the given
+// offset is not allowed in the source code, or an empty string if it is
+// allowed. A correctly encoded U+FFFD in the source is allowed.
+func (t *Tokenizer) encodingErrorAt(offset int) string {
+	ch, newOffset := t.peekRune(offset)
+	switch {
+	case ch == utf8.RuneError && newOffset-offset == 1:
+		return "invalid UTF-8 encoding"
+	case strings.HasPrefix(t.source[offset:], byteOrderMark):
+		return "illegal byte order mark"
+	default:
+		return ""
 	}
 }
 

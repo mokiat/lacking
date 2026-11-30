@@ -555,14 +555,80 @@ var _ = Describe("Tokenizer", func() {
 			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
 			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 5)),
 		}),
-		Entry("non-ASCII digit", "x = ٣", []lsl.Token{
+		Entry("non-ASCII digit", "x = \xd9\xa3", []lsl.Token{
 			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
 			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
 			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(1, 5)),
 		}),
 	)
 
+	DescribeTable("Next with invalid UTF-8", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("at start", "\xff", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 1)),
+		}),
+		Entry("after other tokens", "a = \xff", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 5)),
+		}),
+		Entry("on a later line", "a\n  b\xff", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 2)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(2, 3)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(2, 4)),
+		}),
+		Entry("truncated multi-byte sequence", "x \xc3", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 3)),
+		}),
+		Entry("inside a comment", "// ab\xffc", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 6)),
+		}),
+		Entry("encoded replacement character in a comment is valid", "// \xef\xbf\xbd", []lsl.Token{
+			token(lsl.TokenTypeComment, "\xef\xbf\xbd", lsl.At(1, 1)),
+		}),
+	)
+
+	DescribeTable("Next with a byte order mark", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("only a leading mark", "\xef\xbb\xbf", nil),
+		Entry("leading mark is skipped", "\xef\xbb\xbfa = 1", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 4)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 6)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(1, 8)),
+		}),
+		Entry("leading mark affects only the first line", "\xef\xbb\xbf\nb", []lsl.Token{
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 4)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(2, 1)),
+		}),
+		Entry("second leading mark", "\xef\xbb\xbf\xef\xbb\xbfa", []lsl.Token{
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 4)),
+		}),
+		Entry("mark in the middle", "a \xef\xbb\xbfb", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 3)),
+		}),
+		Entry("mark inside a comment", "// a\xef\xbb\xbfb", []lsl.Token{
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 5)),
+		}),
+	)
+
 	Describe("Next after an error", func() {
+		It("keeps returning the same error for invalid UTF-8 inside a comment", func() {
+			tokenizer := lsl.NewTokenizer("// ab\xffc")
+			firstErr := tokenizer.Next()
+			Expect(firstErr).To(Equal(token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 6))))
+
+			for range 3 {
+				Expect(tokenizer.Next()).To(Equal(firstErr))
+			}
+		})
+
 		It("keeps returning the same error for a lone carriage return", func() {
 			tokenizer := lsl.NewTokenizer("a\rb")
 			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1))))
