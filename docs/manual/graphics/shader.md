@@ -284,6 +284,7 @@ The following table lists general math built-in functions.
 | `max(a, b T) T` | unbounded | Returns the maximum of the two values. |
 | `clamp(v, lower, upper T) T` | unbounded | In essence, returns `max(lower, min(v, upper))`. |
 | `mix(a, b, z T) T` | unbounded | Returns the linear interpolation between `a` and `b`. In essence, it calculates `a * (1-z) + b * z`. |
+| `step(edge, v T) T` | unbounded | Returns `0` if `v < edge` and `1` otherwise. |
 | `smoothstep(a, b, z T) T` | unbounded | Returns the Hermite interpolation between `a` and `b`. |
 | `length(v T) S` | unbounded | Returns the length of the vector. |
 | `distance(a, b T) S` | unbounded | Returns the distance between two vectors. In essence, it returns `length(b - a)`. |
@@ -300,6 +301,16 @@ The following table lists general math built-in functions.
 | `atan2(y, x T) T` | unbounded | Returns the atan2 of the parameters `y` over `x`. |
 | `cos(v T) T` | unbounded | Returns the cosine of the parameter `v`. |
 | `sin(v T) T` | unbounded | Returns the sine of the parameter `v`. |
+| `pow(x, y T) T` | unbounded | Returns `x` raised to the power of `y`. The result is undefined if `x < 0`, or if `x == 0` and `y <= 0`. |
+| `sqrt(v T) T` | unbounded | Returns the square root of the parameter `v`. The result is undefined if `v < 0`. |
+| `inverseSqrt(v T) T` | unbounded | Returns the inverse of the square root of the parameter `v` (i.e. `1 / sqrt(v)`). The result is undefined if `v <= 0`. |
+| `exp(v T) T` | unbounded | Returns the natural exponentiation of the parameter `v` (i.e. `e` raised to the power of `v`). |
+| `exp2(v T) T` | unbounded | Returns `2` raised to the power of the parameter `v`. |
+| `log(v T) T` | unbounded | Returns the natural logarithm of the parameter `v`. The result is undefined if `v <= 0`. |
+| `log2(v T) T` | unbounded | Returns the base 2 logarithm of the parameter `v`. The result is undefined if `v <= 0`. |
+| `dpdx(v T) T` | `#fragment` | Returns the partial derivative of `v` with respect to the screen-space X coordinate. Must not be used inside a branch whose condition can differ between neighbouring fragments. |
+| `dpdy(v T) T` | `#fragment` | Returns the partial derivative of `v` with respect to the screen-space Y coordinate. Must not be used inside a branch whose condition can differ between neighbouring fragments. |
+| `fwidth(v T) T` | `#fragment` | In essence, returns `abs(dpdx(v)) + abs(dpdy(v))`. Must not be used inside a branch whose condition can differ between neighbouring fragments. |
 
 The following table lists general texture built-in functions.
 
