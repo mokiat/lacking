@@ -489,4 +489,19 @@ var _ = Describe("Tokenizer", func() {
 			},
 		),
 	)
+
+	Describe("Next after an error", func() {
+		It("keeps returning the same error for a lone carriage return", func() {
+			tokenizer := lsl.NewTokenizer("a\rb")
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1))))
+
+			firstErr := tokenizer.Next()
+			Expect(firstErr.Type).To(Equal(lsl.TokenTypeError))
+			Expect(firstErr.Pos).To(Equal(lsl.At(1, 2)))
+
+			for range 3 {
+				Expect(tokenizer.Next()).To(Equal(firstErr))
+			}
+		})
+	})
 })

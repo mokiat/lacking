@@ -13,6 +13,19 @@ import (
 // every iteration of the tokenizer.
 const nonUTFOffset = -1
 
+// Tokenizer is a mechanism to split an LSL source code into key pieces of
+// information, called tokens. Each token represents a single element of the
+// source code, such as an identifier, a number, an operator, etc.
+//
+// One would normally use the Parser to process LSL source code, since the
+// Tokenizer provides low-level information about the source code.
+type Tokenizer struct {
+	source string
+	offset int
+	line   uint32
+	column uint32
+}
+
 // Tokenize is a helper function that creates a new iterator that yields tokens
 // from the given source code. Internally it creates a new Tokenizer and uses
 // it to generate tokens.
@@ -50,21 +63,12 @@ func NewTokenizer(source string) *Tokenizer {
 	}
 }
 
-// Tokenizer is a mechanism to split an LSL source code into key pieces of
-// information, called tokens. Each token represents a single element of the
-// source code, such as an identifier, a number, an operator, etc.
-//
-// One would normally use the Parser to process LSL source code, since the
-// Tokenizer provides low-level information about the source code.
-type Tokenizer struct {
-	source string
-	offset int
-	line   uint32
-	column uint32
-}
-
 // Next returns the next token in the source code. If there are no more tokens
-// to return, it returns a token with the type TokenTypeEOF.
+// to return, it returns a token with the type [TokenTypeEOF].
+//
+// If a token with the type [TokenTypeError] is returned, the Tokenizer does
+// not advance past the offending input and any subsequent call will return
+// the same error.
 func (t *Tokenizer) Next() Token {
 	if t.offset == nonUTFOffset {
 		return Token{
@@ -79,8 +83,10 @@ func (t *Tokenizer) Next() Token {
 			t.scanWhitespace()
 		case t.nextIsNewLine():
 			result := t.scanNewLine()
-			t.line++
-			t.column = 1
+			if !result.IsError() {
+				t.line++
+				t.column = 1
+			}
 			return result
 		case t.nextIsComment():
 			return t.scanComment()
