@@ -16,7 +16,10 @@ type Position struct {
 	// Line is the line number, starting from 1.
 	Line uint32
 
-	// Column is the column number, starting from 1.
+	// Column is the column number, starting from 1. It is measured in bytes
+	// from the start of the line, not in characters, so multi-byte UTF-8
+	// characters advance it by more than one. A tab character counts as a
+	// single byte.
 	Column uint32
 }
 

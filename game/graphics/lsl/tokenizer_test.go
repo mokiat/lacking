@@ -488,6 +488,26 @@ var _ = Describe("Tokenizer", func() {
 				token(lsl.TokenTypeNewLine, "\n", lsl.At(7, 2)),
 			},
 		),
+		Entry("identifiers",
+			openTestFile("tokenizer", "identifiers.lsl"),
+			[]lsl.Token{
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 1)),
+				token(lsl.TokenTypeIdentifier, "_", lsl.At(2, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(2, 2)),
+				token(lsl.TokenTypeIdentifier, "_a", lsl.At(3, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(3, 3)),
+				token(lsl.TokenTypeIdentifier, "a_b", lsl.At(4, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(4, 4)),
+				token(lsl.TokenTypeIdentifier, "__x__", lsl.At(5, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(5, 6)),
+				token(lsl.TokenTypeIdentifier, "a_1", lsl.At(6, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(6, 4)),
+				token(lsl.TokenTypeIdentifier, "_1", lsl.At(7, 1)),
+				token(lsl.TokenTypeOperator, "=", lsl.At(7, 4)),
+				token(lsl.TokenTypeNumber, "2", lsl.At(7, 6)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(7, 7)),
+			},
+		),
 	)
 
 	Describe("Next after an error", func() {

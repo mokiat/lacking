@@ -560,7 +560,7 @@ func isNewLineChar(ch rune) bool {
 }
 
 func isIdentifierChar(ch rune, pos int) bool {
-	return unicode.IsLetter(ch) || (pos > 0 && unicode.IsDigit(ch)) || (pos == 0 && ch == '#')
+	return unicode.IsLetter(ch) || ch == '_' || (pos > 0 && unicode.IsDigit(ch)) || (pos == 0 && ch == '#')
 }
 
 func isOperatorChar(ch rune) bool {
