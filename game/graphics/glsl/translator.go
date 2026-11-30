@@ -286,6 +286,24 @@ func (t *Translator) translateFunctionCall(ctx *translationContext, call *lsl.Fu
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "vec4":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "bvec2":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "bvec3":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "bvec4":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "ivec2":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "ivec3":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "ivec4":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "uvec2":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "uvec3":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "uvec4":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "mat2":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "mat3":
@@ -315,6 +333,8 @@ func (t *Translator) translateFunctionCall(ctx *translationContext, call *lsl.Fu
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "mix":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "step":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "smoothstep":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "length":
@@ -339,6 +359,8 @@ func (t *Translator) translateFunctionCall(ctx *translationContext, call *lsl.Fu
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "any":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "all":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "atan2":
 		return t.translateFunctionCallAsIs(ctx, "atan", call.Arguments)
 	case "cos":
@@ -346,6 +368,24 @@ func (t *Translator) translateFunctionCall(ctx *translationContext, call *lsl.Fu
 	case "sin":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 	case "pow":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "sqrt":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "inverseSqrt":
+		return t.translateFunctionCallAsIs(ctx, "inversesqrt", call.Arguments)
+	case "exp":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "exp2":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "log":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "log2":
+		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
+	case "dpdx":
+		return t.translateFunctionCallAsIs(ctx, "dFdx", call.Arguments)
+	case "dpdy":
+		return t.translateFunctionCallAsIs(ctx, "dFdy", call.Arguments)
+	case "fwidth":
 		return t.translateFunctionCallAsIs(ctx, identifier.Name, call.Arguments)
 
 	case "sample":
