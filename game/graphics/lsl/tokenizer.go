@@ -512,21 +512,24 @@ func (t *Tokenizer) scanOperator() Token {
 
 func (t *Tokenizer) nextIsNumber() bool {
 	ch, _ := t.peekRune(t.offset)
-	return isNumberChar(ch, 0)
+	return isDecimalDigit(ch)
 }
 
 func (t *Tokenizer) scanNumber() Token {
 	pos := t.currentPosition()
 	start := t.offset
-	charIndex := 0
-	for t.offset < len(t.source) {
-		ch, newOffset := t.peekRune(t.offset)
-		if !isNumberChar(ch, charIndex) {
-			break
-		}
-		t.moveTo(newOffset)
-		charIndex++
+	end := t.skipDigits(start)
+	if ch, next := t.peekRune(end); ch == '.' {
+		end = t.skipDigits(next)
 	}
+	if ch, _ := t.peekRune(end); ch == '.' || isIdentifierChar(ch, 1) {
+		return Token{
+			Type:  TokenTypeError,
+			Value: "invalid number literal",
+			Pos:   pos,
+		}
+	}
+	t.moveTo(end)
 	return Token{
 		Type:  TokenTypeNumber,
 		Value: t.source[start:t.offset],
@@ -540,6 +543,16 @@ func (t *Tokenizer) scanUnknown() Token {
 		Type:  TokenTypeError,
 		Value: "unknown code sequence",
 		Pos:   pos,
+	}
+}
+
+func (t *Tokenizer) skipDigits(offset int) int {
+	for {
+		ch, next := t.peekRune(offset)
+		if !isDecimalDigit(ch) {
+			return offset
+		}
+		offset = next
 	}
 }
 
@@ -567,6 +580,6 @@ func isOperatorChar(ch rune) bool {
 	return slices.Contains(operatorChars, ch)
 }
 
-func isNumberChar(ch rune, pos int) bool {
-	return unicode.IsDigit(ch) || (pos > 0 && ch == '.')
+func isDecimalDigit(ch rune) bool {
+	return ch >= '0' && ch <= '9'
 }

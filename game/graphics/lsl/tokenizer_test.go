@@ -508,6 +508,58 @@ var _ = Describe("Tokenizer", func() {
 				token(lsl.TokenTypeNewLine, "\n", lsl.At(7, 7)),
 			},
 		),
+		Entry("numbers",
+			openTestFile("tokenizer", "numbers.lsl"),
+			[]lsl.Token{
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 1)),
+				token(lsl.TokenTypeNumber, "0", lsl.At(2, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(2, 2)),
+				token(lsl.TokenTypeNumber, "42", lsl.At(3, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(3, 3)),
+				token(lsl.TokenTypeNumber, "1.", lsl.At(4, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(4, 3)),
+				token(lsl.TokenTypeNumber, "3.25", lsl.At(5, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(5, 5)),
+				token(lsl.TokenTypeNumber, "1.5", lsl.At(6, 1)),
+				token(lsl.TokenTypeOperator, "+", lsl.At(6, 4)),
+				token(lsl.TokenTypeNumber, "2", lsl.At(6, 5)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(6, 6)),
+			},
+		),
+	)
+
+	DescribeTable("Next with invalid numbers", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("multiple dots", "1.2.3", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("consecutive dots", "1..2", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("letter suffix", "5abc", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("exponent", "1e5", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("letter after dot", "1.x", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("underscore", "5_000", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("after other tokens", "x = 12ab", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 5)),
+		}),
+		Entry("non-ASCII digit", "x = ٣", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(1, 5)),
+		}),
 	)
 
 	Describe("Next after an error", func() {
