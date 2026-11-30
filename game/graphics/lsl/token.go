@@ -37,6 +37,8 @@ func (t TokenType) String() string {
 	switch t {
 	case TokenTypeEOF:
 		return "EOF"
+	case TokenTypeError:
+		return "Error"
 	case TokenTypeNewLine:
 		return "NewLine"
 	case TokenTypeComment:
