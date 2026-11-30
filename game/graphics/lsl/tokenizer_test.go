@@ -488,5 +488,330 @@ var _ = Describe("Tokenizer", func() {
 				token(lsl.TokenTypeNewLine, "\n", lsl.At(7, 2)),
 			},
 		),
+		Entry("identifiers",
+			openTestFile("tokenizer", "identifiers.lsl"),
+			[]lsl.Token{
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 1)),
+				token(lsl.TokenTypeIdentifier, "_", lsl.At(2, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(2, 2)),
+				token(lsl.TokenTypeIdentifier, "_a", lsl.At(3, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(3, 3)),
+				token(lsl.TokenTypeIdentifier, "a_b", lsl.At(4, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(4, 4)),
+				token(lsl.TokenTypeIdentifier, "__x__", lsl.At(5, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(5, 6)),
+				token(lsl.TokenTypeIdentifier, "a_1", lsl.At(6, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(6, 4)),
+				token(lsl.TokenTypeIdentifier, "_1", lsl.At(7, 1)),
+				token(lsl.TokenTypeOperator, "=", lsl.At(7, 4)),
+				token(lsl.TokenTypeNumber, "2", lsl.At(7, 6)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(7, 7)),
+			},
+		),
+		Entry("numbers",
+			openTestFile("tokenizer", "numbers.lsl"),
+			[]lsl.Token{
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 1)),
+				token(lsl.TokenTypeNumber, "0", lsl.At(2, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(2, 2)),
+				token(lsl.TokenTypeNumber, "42", lsl.At(3, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(3, 3)),
+				token(lsl.TokenTypeNumber, "1.", lsl.At(4, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(4, 3)),
+				token(lsl.TokenTypeNumber, "3.25", lsl.At(5, 1)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(5, 5)),
+				token(lsl.TokenTypeNumber, "1.5", lsl.At(6, 1)),
+				token(lsl.TokenTypeOperator, "+", lsl.At(6, 4)),
+				token(lsl.TokenTypeNumber, "2", lsl.At(6, 5)),
+				token(lsl.TokenTypeNewLine, "\n", lsl.At(6, 6)),
+			},
+		),
 	)
+
+	DescribeTable("Next with invalid numbers", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("multiple dots", "1.2.3", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("consecutive dots", "1..2", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("letter suffix", "5abc", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("exponent", "1e5", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("letter after dot", "1.x", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("underscore", "5_000", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 1)),
+		}),
+		Entry("after other tokens", "x = 12ab", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "invalid number literal", lsl.At(1, 5)),
+		}),
+		Entry("non-ASCII digit", "x = \xd9\xa3", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(1, 5)),
+		}),
+	)
+
+	DescribeTable("Next with invalid UTF-8", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("at start", "\xff", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 1)),
+		}),
+		Entry("after other tokens", "a = \xff", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 5)),
+		}),
+		Entry("on a later line", "a\n  b\xff", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 2)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(2, 3)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(2, 4)),
+		}),
+		Entry("truncated multi-byte sequence", "x \xc3", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(1, 1)),
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 3)),
+		}),
+		Entry("inside a comment", "// ab\xffc", []lsl.Token{
+			token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 6)),
+		}),
+		Entry("encoded replacement character in a comment is valid", "// \xef\xbf\xbd", []lsl.Token{
+			token(lsl.TokenTypeComment, "\xef\xbf\xbd", lsl.At(1, 1)),
+		}),
+	)
+
+	DescribeTable("Next with a byte order mark", func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	},
+		Entry("only a leading mark", "\xef\xbb\xbf", nil),
+		Entry("leading mark is skipped", "\xef\xbb\xbfa = 1", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 4)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 6)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(1, 8)),
+		}),
+		Entry("leading mark affects only the first line", "\xef\xbb\xbf\nb", []lsl.Token{
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 4)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(2, 1)),
+		}),
+		Entry("second leading mark", "\xef\xbb\xbf\xef\xbb\xbfa", []lsl.Token{
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 4)),
+		}),
+		Entry("mark in the middle", "a \xef\xbb\xbfb", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 3)),
+		}),
+		Entry("mark inside a comment", "// a\xef\xbb\xbfb", []lsl.Token{
+			token(lsl.TokenTypeError, "illegal byte order mark", lsl.At(1, 5)),
+		}),
+	)
+
+	Describe("Next after an error", func() {
+		It("keeps returning the same error for invalid UTF-8 inside a comment", func() {
+			tokenizer := lsl.NewTokenizer("// ab\xffc")
+			firstErr := tokenizer.Next()
+			Expect(firstErr).To(Equal(token(lsl.TokenTypeError, "invalid UTF-8 encoding", lsl.At(1, 6))))
+
+			for range 3 {
+				Expect(tokenizer.Next()).To(Equal(firstErr))
+			}
+		})
+
+		It("keeps returning the same error for a lone carriage return", func() {
+			tokenizer := lsl.NewTokenizer("a\rb")
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1))))
+
+			firstErr := tokenizer.Next()
+			Expect(firstErr.Type).To(Equal(lsl.TokenTypeError))
+			Expect(firstErr.Pos).To(Equal(lsl.At(1, 2)))
+
+			for range 3 {
+				Expect(tokenizer.Next()).To(Equal(firstErr))
+			}
+		})
+	})
+
+	expectTokens := func(inSource string, expectedTokens []lsl.Token) {
+		outTokens := slices.Collect(lsl.Tokenize(inSource))
+		Expect(outTokens).To(Equal(expectedTokens))
+	}
+
+	DescribeTable("Next with unknown characters", expectTokens,
+		Entry("at start", "$", []lsl.Token{
+			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(1, 1)),
+		}),
+		Entry("after other tokens", "a @ b", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(1, 3)),
+		}),
+		Entry("on a later line", "a\n?", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 2)),
+			token(lsl.TokenTypeError, "unknown code sequence", lsl.At(2, 1)),
+		}),
+	)
+
+	DescribeTable("Next with CRLF line endings", expectTokens,
+		Entry("statements", "a\r\nb = 1\r\n", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\r\n", lsl.At(1, 2)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(2, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(2, 3)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(2, 5)),
+			token(lsl.TokenTypeNewLine, "\r\n", lsl.At(2, 6)),
+		}),
+		Entry("consecutive line endings", "\r\n\r\n", []lsl.Token{
+			token(lsl.TokenTypeNewLine, "\r\n", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\r\n", lsl.At(2, 1)),
+		}),
+		Entry("comment", "// hi\r\nx", []lsl.Token{
+			token(lsl.TokenTypeComment, "hi", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\r\n", lsl.At(1, 6)),
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(2, 1)),
+		}),
+	)
+
+	DescribeTable("Next without a trailing newline", expectTokens,
+		Entry("statement", "a = 1", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(1, 5)),
+		}),
+		Entry("comment", "// hi", []lsl.Token{
+			token(lsl.TokenTypeComment, "hi", lsl.At(1, 1)),
+		}),
+		Entry("comment after code", "a // hi", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeComment, "hi", lsl.At(1, 3)),
+		}),
+	)
+
+	DescribeTable("Next with comments", expectTokens,
+		Entry("after code", "a = 1 // set a\n", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 3)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(1, 5)),
+			token(lsl.TokenTypeComment, "set a", lsl.At(1, 7)),
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 15)),
+		}),
+		Entry("empty", "//", []lsl.Token{
+			token(lsl.TokenTypeComment, "", lsl.At(1, 1)),
+		}),
+		Entry("triple slash", "///x", []lsl.Token{
+			token(lsl.TokenTypeComment, "/x", lsl.At(1, 1)),
+		}),
+		Entry("division assignment is not a comment", "a /= b // c", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "/=", lsl.At(1, 3)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(1, 6)),
+			token(lsl.TokenTypeComment, "c", lsl.At(1, 8)),
+		}),
+		Entry("division is not a comment", "a / b", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "/", lsl.At(1, 3)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(1, 5)),
+		}),
+		Entry("surrounding whitespace is trimmed", "//  padded \t \nx", []lsl.Token{
+			token(lsl.TokenTypeComment, "padded", lsl.At(1, 1)),
+			token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 14)),
+			token(lsl.TokenTypeIdentifier, "x", lsl.At(2, 1)),
+		}),
+	)
+
+	DescribeTable("Next columns", expectTokens,
+		Entry("tabs count as one byte", "\ta\tb", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 2)),
+			token(lsl.TokenTypeIdentifier, "b", lsl.At(1, 4)),
+		}),
+		Entry("multi-byte characters count all their bytes", "h\xc3\xa9llo = 1", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "h\xc3\xa9llo", lsl.At(1, 1)),
+			token(lsl.TokenTypeOperator, "=", lsl.At(1, 8)),
+			token(lsl.TokenTypeNumber, "1", lsl.At(1, 10)),
+		}),
+	)
+
+	DescribeTable("Next with reserved identifiers", expectTokens,
+		Entry("vertex", "#vertex", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "#vertex", lsl.At(1, 1)),
+		}),
+		Entry("fragment function", "func #fragment()", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "func", lsl.At(1, 1)),
+			token(lsl.TokenTypeIdentifier, "#fragment", lsl.At(1, 6)),
+			token(lsl.TokenTypeOperator, "(", lsl.At(1, 15)),
+			token(lsl.TokenTypeOperator, ")", lsl.At(1, 16)),
+		}),
+		// The tokenizer accepts any '#' identifier. Rejecting unknown ones is
+		// left to the validator.
+		Entry("lone hash", "#", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "#", lsl.At(1, 1)),
+		}),
+		Entry("hash followed by digit", "#5", []lsl.Token{
+			token(lsl.TokenTypeIdentifier, "#5", lsl.At(1, 1)),
+		}),
+	)
+
+	Describe("Next at the end of the source", func() {
+		It("returns EOF for empty source", func() {
+			tokenizer := lsl.NewTokenizer("")
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeEOF, "", lsl.At(1, 1))))
+		})
+
+		It("returns EOF positioned after the last token", func() {
+			tokenizer := lsl.NewTokenizer("ab")
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeIdentifier, "ab", lsl.At(1, 1))))
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeEOF, "", lsl.At(1, 3))))
+		})
+
+		It("returns EOF on the line after a trailing newline", func() {
+			tokenizer := lsl.NewTokenizer("a\n")
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1))))
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeNewLine, "\n", lsl.At(1, 2))))
+			Expect(tokenizer.Next()).To(Equal(token(lsl.TokenTypeEOF, "", lsl.At(2, 1))))
+		})
+
+		It("keeps returning EOF", func() {
+			tokenizer := lsl.NewTokenizer("a ")
+			tokenizer.Next()
+			eof := tokenizer.Next()
+			Expect(eof.IsEOF()).To(BeTrue())
+			for range 3 {
+				Expect(tokenizer.Next()).To(Equal(eof))
+			}
+		})
+	})
+
+	Describe("Tokenize", func() {
+		It("supports stopping early", func() {
+			var outTokens []lsl.Token
+			for tok := range lsl.Tokenize("a b c") {
+				outTokens = append(outTokens, tok)
+				if len(outTokens) == 2 {
+					break
+				}
+			}
+			Expect(outTokens).To(Equal([]lsl.Token{
+				token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+				token(lsl.TokenTypeIdentifier, "b", lsl.At(1, 3)),
+			}))
+		})
+
+		It("does not yield the EOF token", func() {
+			outTokens := slices.Collect(lsl.Tokenize("a"))
+			Expect(outTokens).To(Equal([]lsl.Token{
+				token(lsl.TokenTypeIdentifier, "a", lsl.At(1, 1)),
+			}))
+		})
+	})
 })
