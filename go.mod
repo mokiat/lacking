@@ -6,11 +6,11 @@ require (
 	github.com/go-audio/wav v1.1.0
 	github.com/hajimehoshi/go-mp3 v0.3.4
 	github.com/mdouchement/hdr v0.2.5
-	github.com/mokiat/gblob v0.6.0
+	github.com/mokiat/gblob v0.7.0
 	github.com/mokiat/goexr v0.1.0
 	github.com/mokiat/gog v0.22.0
 	github.com/mokiat/gomath v0.18.0
-	github.com/onsi/ginkgo/v2 v2.34.0
+	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
 	github.com/qmuntal/gltf v0.29.0
 	github.com/x448/float16 v0.8.4
