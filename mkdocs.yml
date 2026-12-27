@@ -21,6 +21,8 @@ nav:
       - Shader: manual/graphics/shader.md
     - Rendering: manual/rendering/index.md
     - User Interface: manual/user-interface/index.md
+  - Cookbook:
+    - Target Interception: cookbook/target-interception.md
   - Internals:
     - Physics:
       - Overview: development/physics/index.md
